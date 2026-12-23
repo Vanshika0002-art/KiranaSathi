@@ -21,8 +21,9 @@ KiranaSathi uses the **train split** (`train.csv`) from the **Corporación Favor
 ## Placement Steps
 
 ### Option 1: Manual Download
-1. Sign in to Kaggle and download `train.csv` from the **Store Sales - Time Series Forecasting** (Corporación Favorita) dataset/competition.
-   - Link: `[VERIFY EXACT KAGGLE URL — e.g., https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data]`
+1. Sign in to Kaggle and download `train.csv` from the **Store Sales - Time Series Forecasting** (Corporación Favorita) competition:
+   - Competition page: https://www.kaggle.com/competitions/store-sales-time-series-forecasting
+   - Data page: https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data
 2. Extract `train.csv` if zipped.
 3. Place the file in your project folder as:
    ```text

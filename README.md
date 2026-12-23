@@ -9,7 +9,7 @@
 > **Academic Project** — Machine Learning | Shoolini University  
 > **Students:** Vanshika (Roll No. GF202455061), Kripansh (Roll No. GF202455645)  
 > **Faculty:** Maya Thapa  
-> **Repository URL:** `[INSERT GITHUB REPOSITORY URL]`
+> **Repository URL:** Not yet published (local Git branch `main`; push after creating a GitHub repo)
 
 ---
 
@@ -54,7 +54,9 @@ See [DATASET_DOWNLOAD_INSTRUCTIONS.md](DATASET_DOWNLOAD_INSTRUCTIONS.md) for ins
 
 All models were trained in [src/train_models.py](src/train_models.py) using a **strict global chronological 80/20 split** (no random shuffling), with warm-up exclusion per store-family series (first 28 days for daily models; first 8 weeks for weekly models) and lag/rolling features computed strictly from past observations (`shift(1)` before rolling).
 
-### Daily Demand Forecasting (`2016-09-17` to `2017-08-15`, 286,848 test rows; 1,143,936 training rows after warmup)
+**Model selection note:** In `src/train_models.py`, candidate models are compared and the winning model is selected using MAE on the chronological 80/20 holdout split itself (no separate untouched final test set is held out after model selection). Reported metrics therefore represent **chronological holdout / model-selection performance**.
+
+### Daily Demand Forecasting (`2016-09-17` to `2017-08-15`, 286,848 holdout rows; 1,143,936 training rows after warmup)
 
 | Model | Features | Test MAE | Test RMSE | Test R² | Fit Time |
 |---|---:|---:|---:|---:|---:|
@@ -66,7 +68,7 @@ All models were trained in [src/train_models.py](src/train_models.py) using a **
 
 Selected daily model beats the 7-day seasonal naive baseline by **60.666 MAE** (**31.1% reduction**).
 
-### Weekly Demand Forecasting (208,224 complete weekly rows)
+### Weekly Demand Forecasting (`2016-09-19` to `2017-08-07`, 40,608 holdout rows; 160,704 training rows after 8-week warmup from 208,224 aggregated weeks)
 
 | Model | Features | Test MAE | Test RMSE | Test R² | Fit Time |
 |---|---:|---:|---:|---:|---:|
@@ -94,7 +96,7 @@ The Streamlit application ([streamlit_app/app.py](streamlit_app/app.py)) include
    - Filters by Store ID, Category, Product Family, and Date Range
    - Summary KPIs: Total Quantity, Avg Daily Quantity, Days with Sales, Zero-Sale Days
    - Tabs: **Trends** (monthly line + day-of-week bar), **Product Families** (top-N horizontal bar + category pie), **Calendar** (monthly seasonality + zero-sale rate), **Detail** (single-family time series + stats), **Anomaly Detection** (Z-score with `|Z| > 2`)
-   - *Note on Profit Intelligence tab:* The tab is present in the UI, but because Corporación Favorita `train.csv` does not include `Sales` (monetary), `Profit`, or `Discount` columns, it displays an informational notice rather than profit charts.
+   - *Note on Profit Intelligence tab:* The tab exists in the UI, but is **not** a functioning profit-analysis system on the current dataset because Corporación Favorita `train.csv` lacks monetary `Sales`, `Profit`, and `Discount` columns; it displays an informational fallback notice only.
 3. **About**
    - Displays dataset overview, engineered features, chronological validation setup, daily/weekly model comparison tables, limitations, and project structure.
 
@@ -146,7 +148,7 @@ KiranaSathi/
 
 ### 1. Clone the repository & install dependencies
 ```bash
-git clone [INSERT GITHUB REPOSITORY URL]
+git clone https://github.com/<your-username>/<repo-name>.git
 cd KiranaSathi
 python -m venv .venv
 # Windows PowerShell:

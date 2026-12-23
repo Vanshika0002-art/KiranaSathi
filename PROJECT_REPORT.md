@@ -17,7 +17,8 @@
 **Under the Guidance of:**  
 - **Maya Thapa** (Faculty)
 
-**GitHub Repository:** `[INSERT GITHUB REPOSITORY URL]`
+**GitHub Repository:** Not yet published (local Git repository on branch `main`; no remote configured)  
+**Live Application URL:** Not yet deployed (verified locally at `http://localhost:8501`)
 
 ---
 
@@ -27,7 +28,7 @@ Small neighborhood grocery stores (*kirana* stores) face persistent inventory pl
 
 The system uses the **Corporación Favorita Grocery Sales Forecasting** dataset (`data/favorita_train.csv`, 3,000,888 raw rows spanning `2013-01-01` to `2017-08-15`), filtered to **16 grocery product families** across **54 stores** and mapped into **8 broader categories**. After aggregation, the daily modeling grid contains **1,454,976 rows**, and the complete Monday-start weekly grid contains **208,224 rows**. Lag and rolling features are computed strictly from past observations (`shift(1)` prior to rolling) and evaluated using a **global chronological 80/20 split** with warm-up exclusion (28 days for daily models, 8 weeks for weekly models) to prevent temporal data leakage.
 
-Three supervised regression models — Linear Regression, Decision Tree, and Random Forest — were compared against naive and rolling baselines. The selected **daily Random Forest** model (19 features) achieved **MAE = 134.597**, **RMSE = 455.641**, and **R² = 0.9386** on the chronological test set (`2016-09-17` to `2017-08-15`, 286,848 rows), outperforming the 7-day seasonal naive baseline (**MAE = 195.263**, **R² = 0.8755**) by **31.1% in MAE**. The selected **weekly Random Forest** model (13 features) achieved **MAE = 669.348**, **RMSE = 1,998.546**, and **R² = 0.9729**, beating both the 1-week naive baseline (**MAE = 795.449**) and the 4-week rolling mean baseline (**MAE = 709.073**). Both models are deployed locally inside an interactive **Streamlit** application featuring recursive multi-step lead-time forecasting, whole-unit reorder calculations, stock alert indicators, and an interactive analytics dashboard.
+Three supervised regression models — Linear Regression, Decision Tree, and Random Forest — were compared against naive and rolling baselines on a chronological 80/20 holdout split (used for both model selection by lowest MAE and metric reporting; no separate untouched final test set was reserved). The selected **daily Random Forest** model (19 features) achieved **MAE = 134.597**, **RMSE = 455.641**, and **R² = 0.9386** on the chronological holdout split (`2016-09-17` to `2017-08-15`, 286,848 rows), outperforming the 7-day seasonal naive baseline (**MAE = 195.263**, **R² = 0.8755**) by **31.1% in MAE**. The selected **weekly Random Forest** model (13 features) achieved **MAE = 669.348**, **RMSE = 1,998.546**, and **R² = 0.9729** on the weekly holdout split (`2016-09-19` to `2017-08-07`, 40,608 rows), beating both the 1-week naive baseline (**MAE = 795.449**) and the 4-week rolling mean baseline (**MAE = 709.073**). Both models run locally inside an interactive **Streamlit** application featuring recursive multi-step lead-time forecasting, whole-unit reorder calculations, stock alert indicators, and an interactive analytics dashboard.
 
 ---
 
@@ -70,7 +71,7 @@ The specific objectives of this project are:
 
 ### 6.1 Source and Raw Dataset Characteristics
 
-KiranaSathi uses the training split (`train.csv`, stored locally as `data/favorita_train.csv`, excluded from Git due to its 121.8 MB size) from the **Corporación Favorita Grocery Sales Forecasting** dataset on Kaggle.
+KiranaSathi uses the training split (`train.csv`, stored locally as `data/favorita_train.csv`, excluded from Git due to its 121.8 MB size) from Kaggle's **Store Sales - Time Series Forecasting** competition hosted by **Corporación Favorita** (Ecuador): https://www.kaggle.com/competitions/store-sales-time-series-forecasting
 
 | Property | Verified Value |
 |---|---|
@@ -163,13 +164,15 @@ streamlit_app/app.py  (Page 1: Forecast & Reorder | Page 2: Analytics Dashboard 
 - *Weekly Lags (4):* `Weekly_Lag_1`, `Weekly_Lag_2`, `Weekly_Lag_4`, `Weekly_Lag_8`
 - *Past-Only Weekly Rolling Features (2):* `Weekly_Rolling_4_Mean`, `Weekly_Rolling_8_Mean` (computed after `shift(1)`)
 
-### 8.2 Temporal Validation & Data Leakage Prevention
+### 8.2 Temporal Validation, Data Leakage Prevention & Model-Selection Disclosure
 
-Because demand forecasting is a time-series problem, random K-fold shuffling would leak future demand into training. KiranaSathi prevents leakage through:
-1. **Global chronological 80/20 split:** All stores and families are split on the same cutoff date (`2016-09-17` for daily models). Training spans `2013-01-29` to `2016-09-16` after warmup; testing spans `2016-09-17` to `2017-08-15`.
+Because demand forecasting is a time-series problem, random K-fold shuffling would leak future demand into training. KiranaSathi prevents temporal leakage through:
+1. **Global chronological 80/20 split:** All stores and families are split on the same cutoff date (`2016-09-17` for daily models; `2016-09-19` for weekly models). Daily training spans `2013-01-29` to `2016-09-16` (`1,143,936` rows after warmup) and holdout evaluation spans `2016-09-17` to `2017-08-15` (`286,848` rows). Weekly training spans `2013-02-25` to `2016-09-12` (`160,704` rows after warmup) and holdout evaluation spans `2016-09-19` to `2017-08-07` (`40,608` rows across 233 post-warmup unique weeks).
 2. **Per-series warm-up exclusion:** The first 28 daily observations (8 weekly observations) per `(store_nbr, Sub-Category)` series are excluded from modeling so lag features are genuinely populated rather than zero-padded.
 3. **Strict past-only rolling statistics:** Every rolling window operates on `grouped_qty.shift(1)` so the current target day/week never enters its own input features.
 4. **Non-negative prediction clipping:** Regression outputs are clipped to `>= 0.0` during evaluation and recursive inference.
+
+> **Important Methodological Disclosure (`src/train_models.py`):** In `compare_models(X_train, y_train, X_test, y_test)`, candidate models (Linear Regression, Decision Tree, and Random Forest) are trained on the chronological training split and **selected directly by lowest MAE on the same chronological holdout (`X_test, y_test`) split** whose metrics are reported below. There is **no separate untouched final test set** reserved after model selection; therefore, the reported scores represent **chronological holdout / model-selection performance** rather than a strictly independent final test evaluation. Additionally, `LabelEncoder` for `Sub-Category` and `Category` is fitted on the full filtered dataset before splitting (benign for a fixed, closed catalog of 16 families and 8 categories, disclosed here for completeness).
 
 ### 8.3 Candidate Models & Hyperparameters
 
@@ -239,7 +242,7 @@ All features below were inspected in `streamlit_app/app.py` and verified program
    - **Calendar tab:** Average daily quantity by month + zero-sale rate by month.
    - **Detail tab:** Selected product family time series with avg/max/zero-day metrics.
    - **Anomaly Detection tab:** Per-family Z-score outlier flagging (`|Z| > 2`), displaying total anomalies (893 across the full unfiltered history: 817 high with `Z > 2`, 76 low with `Z < -2`).
-   - **Profit Intelligence tab (inactive on current dataset):** The tab exists in the UI, but because Corporación Favorita `train.csv` lacks monetary `Sales`, `Profit`, and `Discount` columns, it displays an informational notice rather than generating profit charts.
+   - **Profit Intelligence tab (inactive — not a functioning profit-analysis system on this dataset):** Although a *Profit Intelligence* tab appears in the Analytics Dashboard UI, it is **not** operational on the Corporación Favorita dataset because `train.csv` contains unit sales only and lacks monetary `Sales`, `Profit`, and `Discount` columns. Selecting it displays an informational fallback notice only.
 4. **Page 3 — About**
    - Dynamically renders dataset overview, feature lists, chronological daily & weekly model comparison tables, validation methodology, limitations, and project structure.
 
@@ -255,9 +258,9 @@ Let $y_i$ denote actual demand, $\hat{y}_i$ denote non-negatively clipped predic
 - **RMSE (Root Mean Squared Error):** $\text{RMSE} = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (y_i - \hat{y}_i)^2}$ — penalizes large forecast errors more heavily.
 - **R² (Coefficient of Determination):** $R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}$ — proportion of demand variance explained by the model.
 
-### 11.2 Verified Daily Forecasting Results
+### 11.2 Verified Daily Forecasting Results (Chronological Holdout / Selection Split)
 
-Evaluated on `286,848` chronological test rows (`2016-09-17` to `2017-08-15`), trained on `1,143,936` rows after the 28-day warm-up exclusion:
+Evaluated on `286,848` chronological holdout rows (`2016-09-17` to `2017-08-15`), trained on `1,143,936` rows after the 28-day warm-up exclusion (note: this same holdout split was used in `compare_models()` to select the winning model by lowest MAE):
 
 | Model / Baseline | Features | Test MAE | Test RMSE | Test R² | Fit Time (s) |
 |---|---:|---:|---:|---:|---:|
@@ -267,9 +270,9 @@ Evaluated on `286,848` chronological test rows (`2016-09-17` to `2017-08-15`), t
 | Decision Tree Regressor | 19 | 152.294 | 502.980 | 0.9251 | 11.79 |
 | **Random Forest Regressor (Selected)** | **19** | **134.597** | **455.641** | **0.9386** | **134.14** |
 
-### 11.3 Verified Weekly Forecasting Results
+### 11.3 Verified Weekly Forecasting Results (Chronological Holdout / Selection Split)
 
-Evaluated on the latest chronological 20% of complete weeks derived from `208,224` weekly rows:
+Evaluated on `40,608` chronological holdout rows (`2016-09-19` to `2017-08-07`), trained on `160,704` rows (`2013-02-25` to `2016-09-12`) after the 8-week warm-up exclusion from `208,224` aggregated weeks (same holdout split used for model selection by lowest MAE):
 
 | Model / Baseline | Features | Test MAE | Test RMSE | Test R² | Fit Time (s) |
 |---|---:|---:|---:|---:|---:|
@@ -317,12 +320,13 @@ Confirmed by executing `test_artifacts.py` and `test_weekly.py` (all passed with
 
 ## 13. Limitations
 
+- **No separate untouched test set:** Candidate model selection in `src/train_models.py` uses MAE on the same chronological holdout split (`X_test, y_test`) reported in Section 11; future work should reserve a three-way Train / Validation / Test split.
 - **Benchmark dataset domain gap:** Corporación Favorita represents large supermarkets in Ecuador rather than small single-owner Indian kirana stores. Retraining on local Indian store logs is required before real-world commercial deployment.
 - **Aggregate granularity:** Forecasts operate at the `Store × Product Family` level rather than individual SKU barcodes or pack sizes.
 - **Unused exogenous signals:** Although `onpromotion` exists in the raw CSV, it is excluded from the current 19-feature daily and 13-feature weekly models; national holidays, local festivals, weather, and price changes are also not modeled.
 - **Zero-sale ambiguity:** Zero recorded sales (`12.35%` overall; up to `40.91%` for `HOME CARE`) are treated as zero demand, although some zeros may reflect store closures, pre-opening periods, or stockouts.
 - **Heuristic safety stock:** The safety factor (`1.0`–`2.0`) is a configurable multiplier rather than a statistically derived service-level formula using forecast error variance.
-- **Inactive Profit Intelligence tab:** The dataset lacks monetary revenue, cost, profit, and discount fields, so margin analytics remain unavailable.
+- **Profit Intelligence tab not functional on current data:** Monetary revenue, cost, profit, and discount fields are absent in `train.csv`, so this UI tab displays an informational fallback notice only.
 - **Error accumulation in recursive forecasting:** Long lead times feed predicted values back as lags, which can compound prediction errors over extended horizons.
 - **Local prototype only:** The application runs locally via Streamlit without user authentication, database persistence, live POS integration, or perishable expiry modeling.
 
@@ -349,7 +353,7 @@ The project successfully translates statistical demand predictions into actionab
 
 ## 16. References
 
-1. **Corporación Favorita Grocery Sales Forecasting / Store Sales - Time Series Forecasting**, Kaggle Competition Dataset. Available via Kaggle (see `DATASET_DOWNLOAD_INSTRUCTIONS.md`).
+1. **Corporación Favorita (2021).** *Store Sales - Time Series Forecasting*, Kaggle Competition. Available at https://www.kaggle.com/competitions/store-sales-time-series-forecasting (data files: https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data).
 2. **Breiman, L. (2001).** *Random Forests.* Machine Learning, 45(1), 5–32.
 3. **Pedregosa, F., et al. (2011).** *Scikit-learn: Machine Learning in Python.* Journal of Machine Learning Research, 12, 2825–2830.
 4. **McKinney, W. (2010).** *Data Structures for Statistical Computing in Python (pandas).* Proceedings of the 9th Python in Science Conference.
@@ -359,7 +363,7 @@ The project successfully translates statistical demand predictions into actionab
 
 ---
 
-## 17. GitHub Repository Link
+## 17. GitHub Repository & Application Links
 
-- **GitHub Repository URL:** `[INSERT GITHUB REPOSITORY URL]`
-- *(Note: The repository has been prepared locally with `.gitignore`, pre-trained artifacts in `models/`, source code, verification scripts, and documentation. Final remote creation and push are left to the project owners.)*
+- **GitHub Repository:** Not yet published. No remote GitHub repository is configured in this workspace; the cleaned project is committed locally on branch `main` with `.gitignore` excluding raw datasets, caches, secrets, IDE clutter, and backups. Pushing to GitHub requires the project owners' GitHub authentication.
+- **Live Application URL:** Not yet deployed. Local execution was verified via Streamlit at `http://localhost:8501`. Cloud deployment on Streamlit Community Cloud requires first pushing the repository to GitHub and signing in to Streamlit Community Cloud.
