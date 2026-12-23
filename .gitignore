@@ -1,0 +1,73 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions & packaging
+*.so
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Testing / linting caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Large raw datasets (excluded from ordinary Git tracking)
+data/favorita_train.csv
+data/store_sales_data.csv
+data/*.csv
+
+# Keep active model artifacts in models/ tracked (do NOT ignore models/*.pkl, *.csv, *.parquet)
+!models/best_model.pkl
+!models/weekly_demand_model.pkl
+!models/feature_columns.pkl
+!models/weekly_feature_columns.pkl
+!models/label_encoders.pkl
+!models/scaler.pkl
+!models/category_mapping.csv
+!models/subcat_mapping.csv
+!models/daily_history.parquet
+!models/train_stats.pkl
+
+# Local secrets & environment variables
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# Temporary & backup files
+*.bak
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+*.log
+
+# IDE / editor / local tooling clutter
+.vscode/
+.idea/
+.kilo/
+*.sublime-project
+*.sublime-workspace
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
